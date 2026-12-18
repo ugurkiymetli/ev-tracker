@@ -2,6 +2,10 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { UploadCloud } from "lucide-react";
 import { getDashboardData } from "@/server/services/ev-service";
+import {
+  extractRecentUniqueNotes,
+  sortSessionsByDateDesc,
+} from "@/server/calculators/statistics";
 import { ChargingSessionDialog } from "@/components/charging/charging-session-dialog";
 import { ChargingTableView } from "@/components/charging/charging-table-view";
 import { translations } from "@/lib/i18n/translations";
@@ -16,6 +20,9 @@ export default async function ChargingPage({
   const params = await searchParams;
   const shouldOpenLog = params?.log === "true";
   const { sessions, settings, allProviders = [], userTopProviderIds = [] } = await getDashboardData();
+  const sortedSessions = sortSessionsByDateDesc(sessions);
+  const lastSession = sortedSessions[0] || null;
+  const recentNotes = extractRecentUniqueNotes(sessions, 5);
   const sym = settings.currencySymbol || "$";
   const cookieStore = await cookies();
   const cookieLang = cookieStore.get("ev_tracker_lang")?.value;
@@ -44,7 +51,13 @@ export default async function ChargingPage({
             <UploadCloud className="w-4 h-4" />
             <span className="hidden sm:inline">{t("navImport")}</span>
           </Link>
-          <ChargingSessionDialog providers={allProviders} userTopProviderIds={userTopProviderIds} defaultOpen={shouldOpenLog} />
+          <ChargingSessionDialog
+            providers={allProviders}
+            userTopProviderIds={userTopProviderIds}
+            defaultOpen={shouldOpenLog}
+            lastSession={lastSession}
+            recentNotes={recentNotes}
+          />
         </div>
       </div>
 

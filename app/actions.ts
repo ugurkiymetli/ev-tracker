@@ -371,14 +371,28 @@ export async function updateSettingsAction(formData: FormData): Promise<void> {
     ? ((formData.get("language") as string) || settings.language)
     : settings.language;
 
-  const vehicleName = (formData.get("vehicleName") as string)?.trim();
-  const vehicleMake = (formData.get("vehicleMake") as string)?.trim();
-  const vehicleModel = (formData.get("vehicleModel") as string)?.trim();
-  const vehicleYearStr = formData.get("vehicleYear") as string;
-  const vehicleYear = vehicleYearStr ? parseInt(vehicleYearStr, 10) : undefined;
-  const batteryCapacityKwh = parseFloat(formData.get("batteryCapacityKwh") as string);
-  const initialOdometerKm = parseFloat(formData.get("initialOdometerKm") as string);
-  const currentOdometerKm = parseFloat(formData.get("currentOdometerKm") as string);
+  const vehicleName = formData.has("vehicleName")
+    ? (formData.get("vehicleName") as string)?.trim()
+    : undefined;
+  const vehicleMake = formData.has("vehicleMake")
+    ? (formData.get("vehicleMake") as string)?.trim()
+    : undefined;
+  const vehicleModel = formData.has("vehicleModel")
+    ? (formData.get("vehicleModel") as string)?.trim()
+    : undefined;
+  const vehicleYearStr = formData.has("vehicleYear")
+    ? (formData.get("vehicleYear") as string)
+    : null;
+  const vehicleYear = vehicleYearStr !== null ? parseInt(vehicleYearStr, 10) : undefined;
+  const batteryCapacityKwh = formData.has("batteryCapacityKwh")
+    ? parseFloat(formData.get("batteryCapacityKwh") as string)
+    : NaN;
+  const initialOdometerKm = formData.has("initialOdometerKm")
+    ? parseFloat(formData.get("initialOdometerKm") as string)
+    : NaN;
+  const currentOdometerKm = formData.has("currentOdometerKm")
+    ? parseFloat(formData.get("currentOdometerKm") as string)
+    : NaN;
 
   // If language changed and currency wasn't explicitly changed, map default currency
   let finalCurrencySymbol = currencySymbol;
@@ -397,14 +411,22 @@ export async function updateSettingsAction(formData: FormData): Promise<void> {
     },
   });
 
-  if (vehicleName || vehicleMake || vehicleModel || !isNaN(batteryCapacityKwh)) {
+  if (
+    vehicleName ||
+    vehicleMake ||
+    vehicleModel ||
+    (vehicleYear !== undefined && !isNaN(vehicleYear)) ||
+    !isNaN(batteryCapacityKwh) ||
+    !isNaN(initialOdometerKm) ||
+    !isNaN(currentOdometerKm)
+  ) {
     await prisma.vehicle.update({
       where: { id: vehicle.id },
       data: {
         name: vehicleName || vehicle.name,
         make: vehicleMake || vehicle.make,
         model: vehicleModel || vehicle.model,
-        year: vehicleYear && !isNaN(vehicleYear) ? vehicleYear : vehicle.year,
+        year: vehicleYear !== undefined && !isNaN(vehicleYear) ? vehicleYear : vehicle.year,
         batteryCapacityKwh: !isNaN(batteryCapacityKwh) ? batteryCapacityKwh : vehicle.batteryCapacityKwh,
         initialOdometerKm: !isNaN(initialOdometerKm) ? initialOdometerKm : vehicle.initialOdometerKm,
         currentOdometerKm: !isNaN(currentOdometerKm) ? currentOdometerKm : vehicle.currentOdometerKm,

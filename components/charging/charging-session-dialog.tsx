@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Plus, Pencil, X, BatteryCharging, Zap, Clock, Gauge, ChevronDown, Info } from "lucide-react";
+import { Plus, Pencil, X, BatteryCharging, Zap, Clock, Gauge, ChevronDown, Info, RotateCcw } from "lucide-react";
 import { createChargingSessionAction, updateChargingSessionAction } from "@/app/actions";
 import { useLanguage } from "@/components/layout/language-provider";
 import { useToast } from "@/components/ui/toast";
@@ -20,6 +20,8 @@ interface ChargingSessionDialogProps {
   providers?: ChargingProviderSimple[];
   userTopProviderIds?: string[];
   defaultOpen?: boolean;
+  lastSession?: ChargingSession | null;
+  recentNotes?: string[];
 }
 
 export function ChargingSessionDialog({
@@ -27,6 +29,8 @@ export function ChargingSessionDialog({
   providers = [],
   userTopProviderIds = [],
   defaultOpen = false,
+  lastSession = null,
+  recentNotes = [],
 }: ChargingSessionDialogProps) {
   const [open, setOpen] = useState(defaultOpen);
   const [mounted, setMounted] = useState(false);
@@ -98,6 +102,35 @@ export function ChargingSessionDialog({
       ? String(session.endBatteryPct)
       : ""
   );
+  const [providerNameVal, setProviderNameVal] = useState<string>(
+    session?.provider?.name || session?.location || ""
+  );
+  const [odometerVal, setOdometerVal] = useState<string>(
+    session?.odometerKm !== undefined && session?.odometerKm !== null
+      ? String(session.odometerKm)
+      : ""
+  );
+  const [notesVal, setNotesVal] = useState<string>(session?.notes || "");
+
+  const handleRepeatLastSession = () => {
+    if (!lastSession) return;
+    setChargingType(lastSession.chargingType === "DC" ? "DC" : "AC");
+    setEnergyVal(lastSession.energyChargedKwh ? String(lastSession.energyChargedKwh) : "");
+    setCostMode("TOTAL");
+    setCostVal(lastSession.cost ? String(lastSession.cost) : "");
+    setPricePerKwhVal(lastSession.pricePerKwh ? String(lastSession.pricePerKwh) : "");
+    setProviderNameVal(lastSession.provider?.name || lastSession.location || "");
+    setDurationMins(lastSession.durationMinutes ? String(lastSession.durationMinutes) : "");
+    // Intentionally clear odometer & battery % and keep date as today; leave notes untouched
+    setOdometerVal("");
+    setStartBatteryVal("");
+    setEndBatteryVal("");
+    toast({
+      title: t("repeatLastSessionApplied"),
+      description: t("repeatLastSessionAppliedDesc"),
+      variant: "success",
+    });
+  };
 
   // Helper numeric parsers supporting comma (,) and period (.)
   const parseNum = (str: string) => {
@@ -204,16 +237,16 @@ export function ChargingSessionDialog({
 
       setOpen(false);
       toast({
-        title: isEdit ? "Oturum Güncellendi" : "Oturum Kaydedildi",
+        title: isEdit ? t("sessionUpdatedTitle") : t("sessionSavedTitle"),
         description: isEdit
-          ? "Şarj kaydı başarıyla güncellendi."
-          : "Yeni şarj oturumu geçmişe eklendi.",
+          ? t("sessionUpdatedDesc")
+          : t("sessionSavedDesc"),
         variant: "success",
       });
     } catch (err: any) {
       toast({
-        title: "Hata",
-        description: err.message || "Şarj oturumu kaydedilemedi.",
+        title: t("sessionSaveErrorTitle"),
+        description: err.message || t("sessionSaveErrorDesc"),
         variant: "error",
       });
     } finally {
@@ -279,6 +312,32 @@ export function ChargingSessionDialog({
             <form onSubmit={handleSubmit} className="space-y-4">
               {isEdit && session && (
                 <input type="hidden" name="sessionId" value={session.id} />
+              )}
+
+              {/* Repeat Last Session Shortcut (Add mode only) */}
+              {!isEdit && lastSession && (
+                <button
+                  type="button"
+                  onClick={handleRepeatLastSession}
+                  className="w-full p-3 rounded-xl bg-neutral-100/80 hover:bg-neutral-200/80 dark:bg-neutral-800/60 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-700/80 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-7 h-7 shrink-0 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 flex items-center justify-center">
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="block text-xs font-bold text-neutral-900 dark:text-white font-outfit">
+                        {t("repeatLastSession")}
+                      </span>
+                      <span className="block text-[10px] text-neutral-500 dark:text-neutral-400 truncate">
+                        {t("repeatLastSessionHint")}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 font-outfit">
+                    {lastSession.energyChargedKwh} kWh · {lastSession.chargingType}
+                  </span>
+                </button>
               )}
 
               {/* Visual Charging Type Selector */}
@@ -453,7 +512,8 @@ export function ChargingSessionDialog({
                 <ProviderAutocomplete
                   providers={providers}
                   userTopProviderIds={userTopProviderIds}
-                  initialValue={session?.provider?.name || session?.location || ""}
+                  initialValue={providerNameVal}
+                  onChange={setProviderNameVal}
                   name="providerName"
                   placeholder={t("placeholderProvider")}
                 />
@@ -500,7 +560,8 @@ export function ChargingSessionDialog({
                         ref={odometerRef}
                         type="number"
                         name="odometerKm"
-                        defaultValue={session?.odometerKm ?? ""}
+                        value={odometerVal}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setOdometerVal(e.target.value)}
                         placeholder={t("placeholderOdometer")}
                         enterKeyHint="next"
                         onFocus={scrollToField}
@@ -592,20 +653,60 @@ export function ChargingSessionDialog({
                     </div>
 
                     {/* Notes */}
-                    <div className="space-y-1.5">
-                      <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300 uppercase tracking-wider font-outfit">
-                        {t("fieldNotes")}
-                      </label>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300 uppercase tracking-wider font-outfit">
+                          {t("fieldNotes")}
+                        </label>
+                        {!isEdit && recentNotes.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setNotesVal(recentNotes[0])}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 transition-all active:scale-[0.99] cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>{t("repeatLastNote")}</span>
+                          </button>
+                        )}
+                      </div>
                       <input
                         ref={notesRef}
                         type="text"
                         name="notes"
-                        defaultValue={session?.notes || ""}
+                        value={notesVal}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNotesVal(e.target.value)}
                         placeholder={t("placeholderNotes")}
                         enterKeyHint="done"
                         onFocus={scrollToField}
                         className="glass-input w-full px-3.5 py-2 rounded-xl text-base sm:text-sm font-medium"
                       />
+
+                      {!isEdit && recentNotes.length > 0 && (
+                        <div className="space-y-1.5 pt-0.5">
+                          <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                            {t("recentNotesLabel")}
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {recentNotes.map((note: string) => {
+                              const isSelected = notesVal.trim() === note;
+                              return (
+                                <button
+                                  key={note}
+                                  type="button"
+                                  onClick={() => setNotesVal(note)}
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all active:scale-[0.99] cursor-pointer max-w-full truncate ${
+                                    isSelected
+                                      ? "bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 border-neutral-900 dark:border-neutral-100"
+                                      : "bg-neutral-100/80 hover:bg-neutral-200 dark:bg-neutral-800/60 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 border-neutral-200 dark:border-neutral-700"
+                                  }`}
+                                >
+                                  {note}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

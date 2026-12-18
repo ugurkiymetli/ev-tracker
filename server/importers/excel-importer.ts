@@ -121,11 +121,6 @@ export function parseExcelFileBuffer(fileBuffer: Buffer): ImportParseResult {
         }
       } else if (k.includes("tarih") || k.includes("date") || k.includes("zaman")) {
         normalized.date = val;
-      } else if (k.includes("kwh") || k.includes("energy") || k.includes("enerji") || k.includes("miktar")) {
-        normalized.energyChargedKwh = parseFloat(strVal);
-      } else if (k.includes("tip") || k.includes("type") || k.includes("ac/dc")) {
-        const typeStr = strVal.toUpperCase();
-        normalized.chargingType = typeStr.includes("DC") || typeStr.includes("FAST") || typeStr.includes("HIZLI") ? "DC" : "AC";
       } else if (
         k.includes("birim fiyat") ||
         k.includes("birimfiyat") ||
@@ -133,6 +128,11 @@ export function parseExcelFileBuffer(fileBuffer: Buffer): ImportParseResult {
         k.includes("kwh fiyat")
       ) {
         normalized.pricePerKwh = parseFloat(strVal.replace(/[^0-9.]/g, ""));
+      } else if (k.includes("kwh") || k.includes("energy") || k.includes("enerji") || k.includes("miktar")) {
+        normalized.energyChargedKwh = parseFloat(strVal);
+      } else if (k.includes("tip") || k.includes("type") || k.includes("ac/dc")) {
+        const typeStr = strVal.toUpperCase();
+        normalized.chargingType = typeStr.includes("DC") || typeStr.includes("FAST") || typeStr.includes("HIZLI") ? "DC" : "AC";
       } else if (
         k.includes("cost") ||
         k.includes("price") ||

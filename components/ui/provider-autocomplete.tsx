@@ -31,6 +31,10 @@ export function ProviderAutocomplete({
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    setQuery(initialValue);
+  }, [initialValue]);
+
   const openDropdown = () => {
     setIsOpen(true);
     // Scroll container so input & dropdown options below are visible on mobile

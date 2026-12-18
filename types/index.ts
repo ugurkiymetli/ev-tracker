@@ -140,3 +140,43 @@ export interface IceComparisonStats {
   litersSaved: number;
   co2SavedKg: number;
 }
+
+export type StatsPeriodType = "ALL" | "YEAR" | "SEASON" | "MONTH";
+
+export type SeasonKey = "SPRING" | "SUMMER" | "AUTUMN" | "WINTER";
+
+export type ProviderSortBy = "sessions" | "energy" | "cost";
+
+export type DistanceSource = "carryover" | "within_period" | "insufficient";
+
+export interface PeriodFilter {
+  type: StatsPeriodType;
+  year?: number;
+  season?: SeasonKey;
+  month?: number; // 1-12
+}
+
+export interface PeriodMonthOption {
+  year: number;
+  month: number; // 1-12
+}
+
+export interface PeriodStatsResult {
+  filter: PeriodFilter;
+  totalSessions: number;
+  totalEnergyChargedKwh: number;
+  totalChargingCost: number;
+  avgPricePerKwh: number;
+  avgConsumptionKwh100km: number;
+  costPerKm: number;
+  costPer100km: number;
+  distanceKm: number;
+  distanceSource: DistanceSource;
+  acSessionsCount: number;
+  dcSessionsCount: number;
+  acEnergyChargedKwh: number;
+  dcEnergyChargedKwh: number;
+  providerStats: ProviderStatPoint[];
+  availableYears: number[];
+  availableMonths: PeriodMonthOption[];
+}

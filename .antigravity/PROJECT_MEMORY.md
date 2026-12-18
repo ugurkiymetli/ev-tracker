@@ -70,6 +70,8 @@ The primary goal is to become a comprehensive personal EV dashboard that answers
 
 - [x] Detailed Charging Session History Table & Filters
 - [x] AC Level 2 vs DC Fast Charger Statistics & Distribution Ratio
+- [x] Dedicated Statistics Page (`/statistics`) with Period Filters (All Time, Year, Season with cross-year Winter, Month), KPIs (total cost, total kWh, avg price/kWh, avg consumption with carryover odometer math, cost/km), AC/DC ratio, and Top 3 Providers ranking switcher (Sessions / kWh / Cost) + View All modal
+- [x] Add Session Quick Shortcuts: Repeat Last Charging Session (copies provider, AC/DC, kWh, cost & duration; keeps date today; clears odometer & battery %), Repeat Last Note button, and Recent Notes quick-pick chips (last 5 unique notes)
 - [x] Charging Provider & Station Network Breakdown
 - [x] Cost per Charge & Average Price per kWh calculation
 - [x] Monthly Energy & Cost Trend Composed Charts
@@ -110,8 +112,8 @@ The primary goal is to become a comprehensive personal EV dashboard that answers
 
 ## 📌 Phase 2: Data Export & Monthly Reporting (NEXT IMMEDIATE STEP)
 - [ ] **PDF Ownership Report Export**: Generate downloadable, formatted PDF summaries of monthly/yearly charging, costs, and savings.
-- [ ] **Excel / CSV Data Export**: Download full charging logs and expense histories back into `.csv` or `.xlsx` files.
-- [ ] **Monthly & Yearly Filter Selectors**: Filter dashboard charts and table records by specific months or years.
+- [x] **Excel / JSON Data Export & Backup**: Download full lossless JSON backups (vehicles, charging sessions, journeys, expenses, trips, providers, settings) or multi-sheet `.xlsx` workbooks directly from Settings (`/api/export`). The `.xlsx` Charging Sessions sheet is directly re-importable.
+- [x] **Monthly, Seasonal & Yearly Statistics Filters**: Dedicated `/statistics` page filters charging KPIs, AC/DC split, and provider rankings by All Time, Year, Season, or Month (dashboard chart/table cross-filtering still pending if desired).
 
 ## 🚗 Phase 3: Multi-Vehicle Support & Trip Tracking
 - [ ] **Multi-Vehicle Switcher**: Manage multiple EVs (e.g. Tesla Model Y + Hyundai Ioniq 5) under a single user account.
